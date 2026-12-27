@@ -11,8 +11,6 @@ interface Props {
 
 const SectionGuidelines = ({ sectionId }: Props) => {
   const guide = sectionGuidelines[sectionId];
-  if (!guide) return null;
-
   const storageKey = `${STORAGE_PREFIX}${sectionId}`;
 
   const [open, setOpen] = useState(() => {
@@ -31,6 +29,8 @@ const SectionGuidelines = ({ sectionId }: Props) => {
       // localStorage unavailable
     }
   }, [open, storageKey]);
+
+  if (!guide) return null;
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="mt-2">

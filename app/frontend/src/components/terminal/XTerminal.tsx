@@ -29,7 +29,11 @@ const XTerminal = ({ session, visible }: XTerminalProps) => {
       if (ws.readyState !== WebSocket.OPEN) {
         updateStatus(session.id, "error");
         termRef.current?.writeln(`\r\n\x1b[31m● Connection timed out — is the terminal server running on ${session.wsUrl}?\x1b[0m`);
-        try { ws.close(); } catch {}
+        try {
+          ws.close();
+        } catch {
+          // The socket may already be closed.
+        }
         wsRef.current = null;
       }
     }, 10000);
@@ -68,7 +72,7 @@ const XTerminal = ({ session, visible }: XTerminalProps) => {
       termRef.current?.writeln(`\r\n\x1b[33m● Disconnected\x1b[0m`);
       wsRef.current = null;
     };
-  }, [session.id, session.wsUrl, updateStatus]);
+  }, [session.command, session.id, session.wsUrl, updateStatus]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -131,7 +135,11 @@ const XTerminal = ({ session, visible }: XTerminalProps) => {
 
     // Initial fit
     requestAnimationFrame(() => {
-      try { fitAddon.fit(); } catch {}
+      try {
+        fitAddon.fit();
+      } catch {
+        // The terminal may have been disposed before the animation frame runs.
+      }
     });
 
     // Connect WebSocket
@@ -145,13 +153,17 @@ const XTerminal = ({ session, visible }: XTerminalProps) => {
       termRef.current = null;
       fitRef.current = null;
     };
-  }, [connect]);
+  }, [connect, session.id]);
 
   // Refit on visibility change
   useEffect(() => {
     if (visible && fitRef.current) {
       requestAnimationFrame(() => {
-        try { fitRef.current?.fit(); } catch {}
+        try {
+          fitRef.current?.fit();
+        } catch {
+          // The terminal may have been disposed before the animation frame runs.
+        }
       });
     }
   }, [visible]);
@@ -169,7 +181,9 @@ const XTerminal = ({ session, visible }: XTerminalProps) => {
           if (term && ws && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
           }
-        } catch {}
+        } catch {
+          // Resizing can race with terminal disposal.
+        }
       }
     });
     observer.observe(containerRef.current);
